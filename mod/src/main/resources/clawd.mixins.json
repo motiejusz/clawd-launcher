@@ -1,0 +1,7 @@
+{
+  "required": false,
+  "package": "gg.clawd.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["MinecraftClientMixin", "InGameHudMixin", "MouseMixin", "GameRendererMixin", "EntityRenderStateMixin", "EntityRendererMixin", "ItemEntityRendererMixin"],
+  "injectors": { "defaultRequire": 0 }
+}

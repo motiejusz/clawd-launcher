@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "clawd",
+  "version": "1.0.0",
+  "name": "Clawd Client",
+  "description": "In-game half of Clawd Launcher: HUD, item physics, zoom and friends chat. Press Right Shift.",
+  "authors": ["Martinez"],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["gg.clawd.client.ClawdClient"] },
+  "mixins": ["clawd.mixins.json"],
+  "depends": { "fabricloader": ">=0.17.0", "minecraft": "1.21.11", "java": ">=21" }
+}

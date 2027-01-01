@@ -1,0 +1,49 @@
+# Actions > Release an update > Run workflow. Everybody who has Clawd then sees "New Version Available" next to Play.
+name: Release an update
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, for example 1.5.0. Leave empty for the next one.'
+        required: false
+      notes:
+        description: 'What is new'
+        required: false
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run check
+  release:
+    needs: test
+    runs-on: windows-latest
+    defaults:
+      run: { shell: bash }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+      NOTES: ${{ inputs.notes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Choose the version
+        run: |
+          LATEST=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName')
+          V=$(LATEST="$LATEST" node scripts/next-version.js)
+          npm version "$V" --no-git-tag-version --allow-same-version
+          echo "V=$V" >> "$GITHUB_ENV"
+      - name: Build the installer
+        run: npx electron-builder --win --x64 --publish never -c.publish.provider=github -c.publish.owner="$GITHUB_REPOSITORY_OWNER" -c.publish.repo="${GITHUB_REPOSITORY#*/}"
+      - name: Publish
+        run: gh release create "v$V" dist/Clawd-Launcher-Setup.exe dist/Clawd-Launcher-Setup.exe.blockmap dist/latest.yml --target "$GITHUB_SHA" --latest --title "Clawd Launcher $V" --notes "${NOTES:-Clawd Launcher $V}"

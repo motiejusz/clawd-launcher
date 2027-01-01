@@ -1,0 +1,1 @@
+package org.joml; import java.util.*; public class Matrix3x2fStack extends Matrix3x2f { private final ArrayDeque<float[]> q = new ArrayDeque<>(); public Matrix3x2fStack pushMatrix() { q.push(new float[] { s, tx, ty }); return this; } public Matrix3x2fStack popMatrix() { float[] f = q.pop(); s = f[0]; tx = f[1]; ty = f[2]; return this; } }

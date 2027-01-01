@@ -1,0 +1,1 @@
+package org.lwjgl.glfw; public class GLFW { public static final int GLFW_PRESS=1, GLFW_KEY_C=67, GLFW_KEY_ESCAPE=256, GLFW_KEY_ENTER=257, GLFW_KEY_BACKSPACE=259, GLFW_KEY_KP_ENTER=335, GLFW_KEY_RIGHT_SHIFT=344; public static final java.util.Set<Integer> DOWN = new java.util.HashSet<>(); public static int glfwGetKey(long w, int k) { return DOWN.contains(k) ? 1 : 0; } }

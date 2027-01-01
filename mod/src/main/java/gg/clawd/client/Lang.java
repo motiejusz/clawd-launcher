@@ -1,0 +1,19 @@
+package gg.clawd.client;
+
+import java.util.Map;
+
+/** English is the key. The launcher passes its language; anything missing stays English. */
+public final class Lang {
+    private static final Map<String, String> LT = Map.ofEntries(
+        e("Mods", "Funkcijos"), e("Friends", "Draugai"), e("Move HUD", "Perkelti HUD"), e("Close", "Uždaryti"), e("HUD style", "HUD stilius"), e("All", "Visos"), e("HUD", "HUD"), e("Reset", "Atstatyti"), e("Done", "Baigta"), e("Drag anything to move it", "Tempkite, ką norite perkelti"),
+        e("Frames per second", "Kadrai per sekundę"), e("Show 1% low", "Rodyti 1% žemiausią"), e("low", "žem."), e("Clicks per second", "Paspaudimai per sekundę"), e("Show right clicks", "Rodyti dešinį mygtuką"), e("Ping", "Ping"), e("Delay to the server", "Vėlavimas iki serverio"), e("Coordinates", "Koordinatės"), e("Where you are and which way you face", "Kur esate ir kur žiūrite"), e("Show direction", "Rodyti kryptį"), e("Speed", "Greitis"), e("Blocks per second", "Blokai per sekundę"),
+        e("Keystrokes", "Klavišai"), e("The movement keys and mouse buttons you press", "Jūsų spaudžiami judėjimo klavišai ir pelė"), e("Show mouse buttons", "Rodyti pelės mygtukus"), e("Show space bar", "Rodyti tarpą"), e("Armor", "Šarvai"), e("Armor and held item with durability", "Šarvai ir laikomas daiktas su patvarumu"), e("Show percent", "Rodyti procentus"), e("Potion effects", "Gėrimų poveikis"), e("Active effects and time left", "Aktyvūs poveikiai ir likęs laikas"),
+        e("Server address", "Serverio adresas"), e("The server you are on", "Serveris, kuriame esate"), e("Singleplayer", "Vienas žaidėjas"), e("Clock", "Laikrodis"), e("Your local time", "Vietos laikas"), e("World day", "Pasaulio diena"), e("Day number and time in the world", "Dienos numeris ir laikas pasaulyje"), e("Day", "Diena"), e("Session time", "Žaidimo laikas"), e("How long you have been playing", "Kiek laiko žaidžiate"), e("Memory", "Atmintis"), e("Memory Minecraft is using", "Kiek atminties naudoja Minecraft"),
+        e("Item physics", "Daiktų fizika"), e("Dropped items lie down and tumble as they fall", "Išmesti daiktai krisdami vartosi ir guli ant žemės"), e("Tumble speed", "Vartymosi greitis"), e("Zoom", "Priartinimas"), e("Hold C to zoom in smoothly", "Laikykite C ir sklandžiai priartinkite"), e("Zoom level", "Priartinimo lygis"), e("Toggle sprint", "Nuolatinis bėgimas"), e("Sprint whenever you walk forward", "Bėgti visada, kai einate pirmyn"), e("No hurt shake", "Be drebėjimo"), e("The view stays still when you take damage", "Vaizdas nedreba gavus žalos"), e("Friend messages", "Draugų žinutės"), e("Show a message from a friend while you play", "Rodyti draugo žinutę žaidžiant"),
+        e("Looks shared by everything on the HUD", "Bendra viso HUD išvaizda"), e("Size", "Dydis"), e("Background", "Fonas"), e("Text shadow", "Teksto šešėlis"), e("South", "Pietūs"), e("West", "Vakarai"), e("North", "Šiaurė"), e("East", "Rytai"),
+        e("Start the game from Clawd Launcher to chat here", "Paleiskite žaidimą per „Clawd Launcher“"), e("Turn on Friends in the launcher", "Įjunkite draugus paleidyklėje"), e("Connecting to friends...", "Jungiamasi prie draugų..."), e("Add by name", "Pridėti pagal vardą"), e("Accept", "Priimti"), e("Decline", "Atmesti"), e("Add a friend to start chatting", "Pridėkite draugą ir rašykite"), e("Choose a friend", "Pasirinkite draugą"), e("Write a message", "Rašykite žinutę"), e("Send", "Siųsti"), e("Online", "Prisijungęs"), e("Offline", "Neprisijungęs"), e("In the launcher", "Paleidyklėje"), e("Playing Minecraft", "Žaidžia Minecraft"));
+    private static final boolean IS_LT = "lt".equals(System.getProperty("clawd.lang"));
+    private Lang() {}
+    private static Map.Entry<String, String> e(String a, String b) { return Map.entry(a, b); }
+    public static String t(String s) { return IS_LT ? LT.getOrDefault(s, s) : s; }
+}

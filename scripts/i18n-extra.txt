@@ -1,0 +1,149 @@
+A game file is corrupted
+A mod conflicts with another mod or the game version
+A mod failed to patch Minecraft. Disable recently added mods, or update them.
+A mod is missing Fabric API or another dependency
+A mod is missing a library or is built for another version
+A mod or Minecraft needs a newer Java than the one used. Let Clawd manage Java automatically (Settings > Java).
+A parent needs to allow online play for this account at account.microsoft.com/family.
+A skin must be a 64x64 PNG image.
+A world could not be backed up
+Accept the Xbox terms at xbox.com with this account, then sign in again.
+Accounts
+Appearance
+Avg CPU
+Back and forward
+Backing up worlds
+Browse
+Check your connection and try again. Clawd re-downloads only what is missing.
+Checking Java
+Checking with Microsoft…
+Choose a Minecraft version
+Choose a world to install this data pack into
+Close dialog
+Close the game before repairing it.
+Connecting to Minecraft…
+Connecting to Xbox Live…
+Content
+Could not reach the sign-in service. Check your internet connection, VPN or firewall and try again.
+Dark
+Data and about
+Data pack
+Data packs
+Discord
+Discord does not know this application ID.
+Downloading Minecraft
+Downloading libraries
+Downloading loader files
+Downloading sounds and textures
+Downloads
+Find it on Modrinth
+Focus search
+Follows
+Getting ready
+Give it more memory
+Give the instance a name
+Graphics driver problem
+Hide to tray
+Home
+Home, Browse, Library, Servers, Performance
+Install Fabric API from Browse, then try again.
+Installing performance mods
+Java
+Keep launcher open
+Last played
+Launcher
+Library
+Light
+Loading your player profile…
+Log not found
+Logs
+Microsoft does not accept this application ID. Check the custom application ID in Accounts, or clear it.
+Microsoft ended this sign-in (password change, sign-out elsewhere, or long inactivity). Sign in again.
+Microsoft sign-in is temporarily unavailable. Try again in a minute.
+Minecraft can jump straight into a world from version 1.20 on.
+Minecraft ran out of memory
+Minimize launcher
+Mod
+Mod problem detected
+Modpack
+Modpack does not declare a Minecraft version
+Modpacks
+Modpacks create a new instance: use "Install modpack"
+Mods
+Most played
+Name
+Network problem while downloading
+New instance
+Newest
+No connection to Microsoft. Singleplayer works; online servers need a connection.
+No version available for this modpack
+Not a Clawd instance export (clawd-instance.json missing)
+Not a Modrinth modpack (modrinth.index.json missing)
+Not allowed
+Not enough free memory to start
+Open Accounts and sign in with Microsoft again.
+Opening the main menu
+Peak RAM
+Performance
+Playing
+Playing offline
+Preparing game files
+Preset
+Project
+Relevance
+Remove one copy in the Content tab.
+Repair installation
+Resource pack
+Resource packs
+Review mods
+Screenshots
+Servers
+Setting up the mod loader
+Settings
+Shader
+Shaders
+Sign in again to keep using this account.
+Sign in with a Microsoft account first (Settings, Accounts).
+Sign-in cancelled.
+Some performance mods were skipped
+Starting Minecraft
+Startup
+System
+That file is not a readable image
+The Microsoft sign-in page could not load. Check your connection, or use the browser sign-in instead.
+The Minecraft session is no longer valid.
+The code expired. Start again to get a new one.
+The game crashed hard (driver or overlay)
+The game needed more RAM than it was given.
+The requested RAM is more than your PC can give right now.
+The same mod is installed twice
+The sign-in response did not match this request. Try again.
+The sign-in was declined on the Microsoft page.
+This Microsoft account does not own Minecraft: Java Edition. If you bought it on another account, sign in with that one.
+This Microsoft account has no Xbox profile yet. Create one (free) at xbox.com, then sign in again.
+This account is banned from Xbox services, so Minecraft sign-in is blocked.
+This account needs age verification at xbox.com before it can sign in.
+This instance is already running
+This is a child account. An adult has to add it to a Microsoft family group at account.microsoft.com/family first.
+This sign-in now belongs to a different player. Sign in again.
+Too many requests to Minecraft services. Wait a few minutes, then try again.
+Too many sign-ins in a short time. Wait a few minutes, then try again.
+Try turning off screen-recording/FPS overlays (Discord, Steam, NVIDIA, MSI Afterburner) and update your GPU driver.
+Unknown project type
+Update your GPU driver (NVIDIA / AMD / Intel) and make sure Minecraft uses your dedicated GPU.
+Updated
+Use Instance settings > Repair installation to re-download the game files.
+Use automatic Java
+Use less memory
+Usually a required dependency is missing or a mod does not match this Minecraft version.
+Vanilla instances cannot load mods. Create a Fabric, Quilt, Forge or NeoForge instance.
+When
+World not found
+Worlds
+Wrong Java version
+Xbox services are not available in this account's region.
+You own Minecraft but have not picked a player name yet. Choose one at minecraft.net/profile, then sign in again.
+Your custom application ID is not approved for Minecraft yet. Apply at aka.ms/mce-reviewappid, or clear the custom ID in Accounts.
+Your sign-in expired
+Wide arms
+Slim arms
