@@ -113,7 +113,7 @@ public final class Hud {
             m.w = w + 8; m.h = l.text.size() * 10 + 4;
             int x = left(m, W), y = top(m, H); box(g, x, y, m.w, m.h);
             boolean right = m.x() > 0.66f;
-            for (int i = 0; i < l.text.size(); i++) { String s = l.text.get(i); put(g, s, right ? x + m.w - 4 - Gfx.width(s) : x + 4, y + 3 + i * 10, i == 0 ? Gfx.TEXT : Gfx.MUTED); }
+            for (int i = 0; i < l.text.size(); i++) { String s = l.text.get(i); put(g, s, right ? x + m.w - 4 - Gfx.width(s) : x + 4, y + 3 + i * 10, i == 0 ? Gfx.HUD : 0xFFB9B0A8); }
         }
         if (Modules.KEYS.on()) keys(g, mc, W, H);
         if (Modules.ARMOR.on()) armor(g, mc, W, H, edit);
@@ -134,7 +134,7 @@ public final class Hud {
     }
     private static void key(DrawContext g, String s, int x, int y, int w, int h, boolean down) {
         Gfx.round(g, x, y, w, h, 3, down ? Gfx.ACCENT : 0x8C1E1C1F);
-        if (s.isEmpty()) Gfx.round(g, x + w / 2 - 9, y + h / 2 - 1, 18, 2, 1, down ? Gfx.INK : Gfx.TEXT); else Gfx.textMid(g, s, x + w / 2, y + h / 2 - 4, down ? Gfx.INK : Gfx.TEXT);
+        if (s.isEmpty()) Gfx.round(g, x + w / 2 - 9, y + h / 2 - 1, 18, 2, 1, down ? Gfx.INK : Gfx.HUD); else Gfx.textMid(g, s, x + w / 2, y + h / 2 - 4, down ? Gfx.INK : Gfx.HUD);
     }
 
     private static void armor(DrawContext g, MinecraftClient mc, int W, int H, boolean edit) {
@@ -150,7 +150,7 @@ public final class Hud {
             if (!pct) continue;
             int max = has ? items.get(i).getMaxDamage() : 100; if (max <= 0) continue;
             int p = has ? Math.round(100f * (max - items.get(i).getDamage()) / max) : 100; String s = p + "%";
-            put(g, s, x + m.w - 22 - Gfx.width(s), yy + 5, p > 50 ? Gfx.TEXT : p > 20 ? 0xFFF2C94C : Gfx.BAD);
+            put(g, s, x + m.w - 22 - Gfx.width(s), yy + 5, p > 50 ? Gfx.HUD : p > 20 ? 0xFFF2C94C : 0xFFFF6F66);
         }
     }
 }

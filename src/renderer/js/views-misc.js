@@ -98,7 +98,6 @@ async function viewPerformance(root) {
 
 /* -------------------------------- settings -------------------------------- */
 const SET = { section: 'accounts' };
-const ACCENTS = ['#FE8455', '#FF6B6B', '#F2B84B', '#7BD389', '#5BC0EB', '#A78BFA', '#F472B6'];
 
 async function viewSettings(root, params = {}) {
   if (params.section) { SET.section = params.section; delete params.section; } // a starting point, not a lock: later renders keep the tab you chose
@@ -136,12 +135,25 @@ async function setAccounts(body) {
   body.append(h('details', { class: 'advanced' }, h('summary', {}, t('Advanced')), h('div', { class: 'panel' }, sRow(t('Custom application ID'), t('Only for your own Azure application that Mojang has approved for Minecraft. Leave empty to use the standard sign-in.'), h('input', { class: 'input', value: S.settings.msClientId || '', placeholder: '00000000-0000-0000-0000-000000000000', onchange: (e) => { const v = e.target.value.trim(); if (v && !/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v)) { toast(t('That is not a valid application ID.'), 'error'); e.target.value = S.settings.msClientId || ''; return; } save({ msClientId: v }); } }), '340px'))));
 }
 
+/** A small launcher in the theme's colours. */
+const themePic = ([a, bg, p, tx]) => h('span', { class: 'theme-pic', style: { background: bg } }, h('span', { style: { background: p } }), h('span', { class: 'tp' }, h('i', { style: { background: tx, width: '70%' } }), h('i', { style: { background: blend(p, tx, 0.45), width: '45%' } }), h('i', { style: { background: a } })));
 async function setAppearance(body) {
-  const s = S.settings;
+  const s = S.settings; const now = [...themeColors(s)]; const own = (c) => { applySettings.look = null; return save({ theme: 'custom', colors: c }, render); };
+  const themes = [...Object.entries(THEMES), ['system', { name: 'Like Windows', c: THEMES[nightNow() ? 'dark' : 'light'].c }]]; if (s.colors) themes.push(['custom', { name: 'Your own', c: s.colors }]);
+  body.append(h('h2', {}, t('Theme')), h('div', { class: 'themes', role: 'radiogroup', 'aria-label': t('Theme'), style: { margin: '12px 0 30px' } }, themes.map(([k, x]) => h('button', { class: 'theme' + (s.theme === k ? ' on' : ''), role: 'radio', 'aria-checked': String(s.theme === k), 'data-theme-id': k, onclick: () => save({ theme: k }, render) }, themePic(x.c), h('b', {}, t(x.name))))));
+  const wells = COLOR_NAMES.map((name, n) => {
+    const live = (v) => { now[n] = v.toUpperCase(); text.value = now[n]; well.value = now[n]; paintTheme(now); };
+    const well = h('input', { type: 'color', value: now[n], 'aria-label': t(name), oninput: (e) => live(e.target.value), onchange: () => own(now) });
+    const text = h('input', { class: 'input', value: now[n], maxlength: 7, 'aria-label': `${t(name)} (hex)`, onchange: (e) => { const v = '#' + e.target.value.trim().replace(/^#/, ''); if (!isHex(v)) { e.target.value = now[n]; return toast(t('Write a colour like #FE8455.'), 'error'); } live(v); own(now); } });
+    return h('div', { class: 'well' }, h('span', { class: 'label' }, t(name)), well, text);
+  });
+  body.append(h('div', { class: 'section-head' }, h('h2', { class: 'grow' }, t('Make your own')),
+    h('button', { class: 'btn sm', onclick: () => own(randomTheme()) }, icon('refresh'), t('Surprise me')),
+    h('button', { class: 'btn sm', onclick: () => navigator.clipboard.writeText(themeCode(now)).then(() => toast(t('Theme code copied. Send it to a friend.'), 'ok')) }, icon('copy'), t('Copy code')),
+    h('button', { class: 'btn sm', onclick: pasteTheme }, icon('download'), t('Use a code'))),
+  h('div', { class: 'panel', style: { marginBottom: '30px' } }, h('div', { class: 'wells' }, wells), h('p', { class: 'hint', style: { marginTop: '14px' } }, t('Text is made lighter or darker by itself when it would be hard to read. The menu in the game uses the same colours.'))));
   body.append(h('div', { class: 'panel' },
-    sRow(t('Theme'), null, h('div', { class: 'seg' }, [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']].map(([k, l]) => h('button', { class: s.theme === k ? 'on' : '', onclick: () => save({ theme: k }, render) }, t(l))))),
-    sRow(t('Logo'), t('Shown in the title bar, on Home, at startup and on the taskbar.'), h('div', { class: 'picker' }, Object.keys(CLAWDS).map((id) => h('button', { class: 'pick' + ((s.logo || 'clawd') === id ? ' on' : ''), 'aria-label': id, 'aria-pressed': String((s.logo || 'clawd') === id), onclick: () => save({ logo: id }, render) }, h('img', { src: logoSrc(id), alt: '', class: id === 'explorer' ? 'smooth' : '' })))), '390px'),
-    sRow(t('Accent color'), t('The orange is Clawd\'s own. Pick another if you like.'), h('div', { class: 'row wrap', style: { justifyContent: 'flex-end' } }, ACCENTS.map((c) => h('button', { 'aria-label': c, class: 'icon-btn', style: { background: c, width: '26px', height: '26px', borderRadius: '8px', outline: s.accent.toLowerCase() === c.toLowerCase() ? '2px solid var(--text)' : 'none', outlineOffset: '2px' }, onclick: () => save({ accent: c }, render) })), h('input', { type: 'color', value: s.accent, 'aria-label': t('Custom color'), style: { width: '30px', height: '30px', border: 0, background: 'none', padding: 0 }, onchange: (e) => save({ accent: e.target.value }, render) })), '390px'),
+    sRow(t('Logo'), t('Shown in the title bar, at startup and on the taskbar.'), h('div', { class: 'picker' }, Object.keys(CLAWDS).map((id) => h('button', { class: 'pick' + ((s.logo || 'clawd') === id ? ' on' : ''), 'aria-label': id, 'aria-pressed': String((s.logo || 'clawd') === id), onclick: () => save({ logo: id }, render) }, h('img', { src: logoSrc(id), alt: '', class: smooth(id).trim() })))), '390px'),
     sRow(t('Background image'), t('Behind the whole launcher, softened so text stays readable.'), h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => guard(async () => { if (await api('settings:pickBackground')) { await save({}, render); } }) }, t('Choose…')), s.background && h('button', { class: 'btn sm ghost', onclick: () => guard(async () => { await api('settings:clearBackground'); await save({}, render); }) }, t('Remove')))),
     sRow(t('Animations'), t('Moving Clawd, transitions and the 3D skin. They pause by themselves while you play.'), toggle(s.motion !== false, (v) => save({ motion: v }, render))),
     sRow(t('Animated startup screen'), null, toggle(s.startupAnimation, (v) => save({ startupAnimation: v }))),
@@ -149,16 +161,22 @@ async function setAppearance(body) {
     sRow(t('Language'), null, h('select', { class: 'select', onchange: (e) => save({ language: e.target.value }, render) }, Object.entries(LANGS).map(([k, l]) => h('option', { value: k, selected: s.language === k }, l.name))))));
 }
 
+function pasteTheme() {
+  let v = ''; modal({ title: t('Use a theme code'), body: h('div', { class: 'field' }, h('label', {}, t('Theme code')), h('input', { class: 'input', placeholder: 'CLAWD-FE8455-1A181B-252227-F7F1E8', oninput: (e) => (v = e.target.value) })),
+    actions: [{ label: t('Cancel') }, { label: t('Use it'), kind: 'primary', onclick: async (close) => { const c = readThemeCode(v); if (!c) { toast(t('That is not a theme code.'), 'error'); return false; } close(); await save({ theme: 'custom', colors: c }, render); } }] });
+}
+
 async function setLauncher(body) {
   const s = S.settings;
   body.append(h('div', { class: 'panel' },
+    sRow(t('Update by itself'), t('New versions download quietly and install when you close Clawd. The button next to Play installs them right away.'), toggle(s.autoUpdate, (v) => save({ autoUpdate: v }))),
     sRow(t('When the game starts'), null, h('select', { class: 'select', onchange: (e) => save({ onLaunch: e.target.value }) }, [['keep', 'Keep launcher open'], ['minimize', 'Minimize launcher'], ['close', 'Hide to tray']].map(([k, l]) => h('option', { value: k, selected: s.onLaunch === k }, t(l))))),
     sRow(t('Reopen when the game closes'), null, toggle(s.reopenOnExit, (v) => save({ reopenOnExit: v }))),
     sRow(t('Default performance preset'), t('Used for new instances.'), h('select', { class: 'select', onchange: (e) => save({ defaultPreset: e.target.value }) }, Object.entries(PRESET_INFO).map(([k, p]) => h('option', { value: k, selected: s.defaultPreset === k }, t(p.name))))),
     sRow(t('Install performance mods automatically'), t('Sodium, Lithium, FerriteCore and friends, chosen by each instance\'s preset.'), toggle(s.autoPerfMods, (v) => save({ autoPerfMods: v }))),
     sRow(t('Clawd Settings in game'), t('HUD, item physics, zoom and friends chat with Right Shift. Added to instances on Minecraft 1.21.11 with Fabric or Quilt.'), toggle(s.clawdMod, (v) => save({ clawdMod: v }))),
     sRow(t('Back up worlds before launch'), null, toggle(s.autoBackupWorlds, (v) => save({ autoBackupWorlds: v })))));
-  body.append(h('div', { class: 'section-head' }, h('h2', {}, t('Keyboard shortcuts'))), h('div', { class: 'panel' }, h('dl', { class: 'kv' }, [['Ctrl/Cmd + 1 … 6', 'Home, Browse, Library, Friends, Servers, Performance'], ['Ctrl/Cmd + ,', 'Settings'], ['Ctrl/Cmd + N', 'New instance'], ['Ctrl/Cmd + K', 'Focus search'], ['Alt + ← / →', 'Back and forward'], ['Esc', 'Close dialog']].flatMap(([k, d]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, t(d))]))));
+  body.append(h('div', { class: 'section-head' }, h('h2', {}, t('Keyboard shortcuts'))), h('div', { class: 'panel' }, h('dl', { class: 'kv' }, [['1 … 9', 'Choose an instance on Home'], ['Enter', 'Play the chosen instance'], ['Ctrl/Cmd + 1 … 6', 'Home, Browse, Library, Friends, Servers, Performance'], ['Ctrl/Cmd + ,', 'Settings'], ['Ctrl/Cmd + N', 'New instance'], ['Ctrl/Cmd + K', 'Focus search'], ['Alt + ← / →', 'Back and forward'], ['Esc', 'Close dialog']].flatMap(([k, d]) => [h('dt', {}, h('kbd', {}, k)), h('dd', {}, t(d))]))));
 }
 
 async function setJava(body) {
@@ -178,27 +196,34 @@ async function setDownloads(body) {
 }
 
 const discordText = (st) => (st.problem ? t(st.problem) : st.connected ? t('Connected to Discord.') : !st.enabled ? t('Off') : st.hasClientId ? t('Waiting for Discord to be running…') : t('Add an application ID below to turn this on.'));
+/** What friends see, drawn from the same settings. */
+function discordPreview(d) {
+  return h('div', { class: 'dc', 'aria-label': t('Preview') }, h('img', { src: CLAWDS.clawd, alt: '' }), h('div', {}, h('b', {}, 'Clawd Launcher'), h('span', {}, d.showServer ? 'donutsmp.net' : 'Playing multiplayer'), h('span', {}, d.customStatus || S.info.madeBy), d.showTime && h('small', {}, '42:07')));
+}
 async function setDiscord(body) {
   const d = S.settings.discord; const st = await api('discord:status');
-  const upd = (patch) => save({ discord: patch });
-  body.append(h('div', { class: 'panel' },
-    sRow(t('Show Clawd on Discord'), h('span', { id: 'discord-state' }, discordText(st)), toggle(d.enabled, (v) => upd({ enabled: v }))),
-    sRow(t('Discord application ID'), t('Already filled in. The logo is the art asset named "clawd" of this application at discord.com/developers.'), h('input', { class: 'input', value: d.clientId, placeholder: '123456789012345678', inputmode: 'numeric', onchange: (e) => upd({ clientId: e.target.value.replace(/\D/g, '') }) }), '300px'),
+  const upd = (patch) => save({ discord: patch }, render);
+  body.append(h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 360px', gap: '28px', alignItems: 'start' } },
+    h('div', { class: 'panel' },
+      sRow(t('Show Clawd on Discord'), h('span', { id: 'discord-state' }, discordText(st)), toggle(d.enabled, (v) => upd({ enabled: v }))),
+      sRow(t('Show server address'), t('For example donutsmp.net. Home addresses and number addresses are never shown.'), toggle(d.showServer, (v) => upd({ showServer: v }))),
+      sRow(t('Show elapsed time'), null, toggle(d.showTime, (v) => upd({ showTime: v })))),
+    h('div', {}, h('span', { class: 'label', style: { display: 'block', marginBottom: '8px' } }, t('While you play')), discordPreview(d))));
+  body.append(h('details', { class: 'advanced', open: S.dcOpen, ontoggle: (e) => (S.dcOpen = e.target.open) }, h('summary', {}, t('Advanced')), h('div', { class: 'panel' },
+    sRow(t('Second line'), t('Shown under the server or "Idling".'), h('input', { class: 'input', value: d.customStatus, placeholder: S.info.madeBy, maxlength: 60, onchange: (e) => upd({ customStatus: e.target.value }) }), '300px'),
     sRow(t('Show Minecraft version'), t('When someone points at the logo.'), toggle(d.showVersion, (v) => upd({ showVersion: v }))),
     sRow(t('Show instance name'), t('When someone points at the logo.'), toggle(d.showInstance, (v) => upd({ showInstance: v }))),
-    sRow(t('Show server address'), t('For example donutsmp.net. Home addresses and number addresses are never shown.'), toggle(d.showServer, (v) => upd({ showServer: v }))),
-    sRow(t('Show elapsed time'), null, toggle(d.showTime, (v) => upd({ showTime: v }))),
-    sRow(t('Second line'), t('Shown under the server or "Idling".'), h('input', { class: 'input', value: d.customStatus, maxlength: 60, onchange: (e) => upd({ customStatus: e.target.value }) }), '300px'),
     sRow(t('Show buttons'), t('Add up to two links to your presence.'), toggle(d.buttons, (v) => upd({ buttons: v }))),
     sRow(t('Website URL'), null, h('input', { class: 'input', value: d.websiteUrl, placeholder: 'https://', onchange: (e) => upd({ websiteUrl: e.target.value.trim() }) }), '300px'),
-    sRow(t('Discord invite URL'), null, h('input', { class: 'input', value: d.discordUrl, placeholder: 'https://discord.gg/…', onchange: (e) => upd({ discordUrl: e.target.value.trim() }) }), '300px')));
+    sRow(t('Discord invite URL'), null, h('input', { class: 'input', value: d.discordUrl, placeholder: 'https://discord.gg/…', onchange: (e) => upd({ discordUrl: e.target.value.trim() }) }), '300px'),
+    sRow(t('Discord application ID'), null, h('input', { class: 'input', value: d.clientId, placeholder: '123456789012345678', inputmode: 'numeric', onchange: (e) => upd({ clientId: e.target.value.replace(/\D/g, '') }) }), '300px'))));
 }
 
 async function setAbout(body) {
   const info = S.info;
-  body.append(h('div', { class: 'panel' }, h('div', { class: 'row', style: { gap: '18px' } }, mascot(96, S.settings.logo === 'explorer' ? 'explorer' : 'clawd'), h('div', { class: 'grow' }, h('h2', {}, 'Clawd Launcher'), h('p', { class: 'muted' }, `${t('Version')} ${info.version}  -  Electron ${info.electron}`), h('p', { class: 'muted small' }, t('More frames. Less friction.'))), info.canUpdate && h('button', { class: 'btn', onclick: () => guard(async () => { const r = await api('update:check'); if (r.state === 'none') toast(t('You are up to date'), 'ok'); else go('home'); }) }, icon('refresh'), t('Check for updates')))));
+  body.append(h('div', { class: 'panel' }, h('div', { class: 'row', style: { gap: '18px' } }, mascot(96, S.settings.logo), h('div', { class: 'grow' }, h('h2', {}, 'Clawd Launcher'), h('p', { class: 'muted' }, `${t('Version')} ${info.version}  -  Electron ${info.electron}`), h('p', { class: 'muted small' }, t('More frames. Less friction.'))), info.canUpdate && h('button', { class: 'btn', onclick: () => guard(async () => { const r = await api('update:check'); if (r.state === 'none') toast(t('You are up to date'), 'ok'); else go('home'); }) }, icon('refresh'), t('Check for updates')))));
   body.append(h('div', { class: 'section-head' }, h('h2', {}, t('Data'))), h('div', { class: 'panel' },
     sRow(t('Launcher data folder'), info.base, h('button', { class: 'btn sm', onclick: () => api('app:openBase') }, icon('folder'), t('Open'))),
     sRow(t('Reset settings'), t('Restores all launcher settings to defaults. Instances, worlds and accounts are kept.'), h('button', { class: 'btn sm danger', onclick: async () => { if (await confirmBox(t('Reset all settings?'), t('Instances, worlds and accounts are not touched.'), t('Reset'))) guard(async () => { S.settings = await api('settings:reset'); await applySettings(); render(); toast(t('Settings reset'), 'ok'); }); } }, t('Reset')))));
-  body.append(h('p', { class: 'hint', style: { marginTop: '16px' } }, t('Clawd Launcher is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft. Mods and packs come from Modrinth and belong to their authors under their own licenses. Font: Onest (SIL OFL). Skin viewer: skinview3d (MIT).')));
+  body.append(h('p', { class: 'hint', style: { marginTop: '16px' } }, t('Clawd Launcher is not an official Minecraft product and is not approved by or associated with Mojang or Microsoft. Mods and packs come from Modrinth and belong to their authors under their own licenses. Fonts: Onest and Jersey 15 (SIL OFL). Skin viewer: skinview3d (MIT).')));
 }

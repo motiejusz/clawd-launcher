@@ -280,6 +280,13 @@ function startPingServer() {
     assert.equal(storeMod.reset().theme, 'dark');
   });
 
+  await t('settings of older versions move over', async () => {
+    const load = (old) => { const h = fs.mkdtempSync(path.join(tmp, 'old-')); fs.writeFileSync(path.join(h, 'settings.json'), JSON.stringify(old)); return JSON.parse(require('child_process').execFileSync(process.execPath, ['-e', `process.stdout.write(JSON.stringify(require(${JSON.stringify(path.join(__dirname, '../src/main/store'))}).get()))`], { env: { ...process.env, CLAWD_HOME: h } })); };
+    const a = load({ v: 2, theme: 'dark', accent: '#6FCF97', recentServers: ['donutsmp.net'], discord: { customStatus: 'Made by Martinez', showInstance: true, showServer: false } });
+    assert.equal(a.theme, 'custom'); assert.equal(a.colors[0], '#6FCF97'); assert.equal(a.discord.customStatus, ''); assert.equal(a.discord.showServer, false); assert.equal(a.recentServers[0], 'donutsmp.net'); assert.equal(a.v, 3); assert(!('accent' in a));
+    const b = load({ v: 2, theme: 'light', accent: '#FE8455', discord: { customStatus: 'My own words' } }); assert.equal(b.theme, 'light'); assert.equal(b.colors, null); assert.equal(b.discord.customStatus, 'My own words'); assert.equal(load({}).discord.showServer, true);
+  });
+
   server.close();
   console.log(`\n${passed} passed${process.exitCode ? ', some FAILED' : ''}`);
   fs.rmSync(tmp, { recursive: true, force: true });

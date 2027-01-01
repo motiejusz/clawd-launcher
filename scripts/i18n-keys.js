@@ -3,7 +3,7 @@
 const fs = require('fs'); const path = require('path'); const vm = require('vm');
 const dir = path.join(__dirname, '..', 'src', 'renderer', 'js');
 const keys = new Set();
-for (const f of fs.readdirSync(dir).filter((x) => /^(core|app|views-).*js$/.test(x))) {
+for (const f of fs.readdirSync(dir).filter((x) => /^(core|app|look|views-).*js$/.test(x))) {
   const s = fs.readFileSync(path.join(dir, f), 'utf8');
   for (const m of s.matchAll(/\bt\(\s*'((?:[^'\\]|\\.)*)'\s*\)/g)) keys.add(m[1].replace(/\\'/g, "'"));
   for (const m of s.matchAll(/(?:name|desc): '([A-Z](?:[^'\\]|\\.)*)'/g)) keys.add(m[1].replace(/\\'/g, "'"));

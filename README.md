@@ -11,19 +11,22 @@ npm start
 ```
 Requires Node 22+. Data lives in `%APPDATA%/ClawdLauncher` (Windows), or the matching app-data folder on macOS and Linux. Set `CLAWD_HOME` to change it.
 
+## Look
+Everything is mixed from four colours: accent, background, panels, text (`src/renderer/js/look.js`, `THEMES`). Players can choose their own and share them as a code. The land behind each instance is drawn in the same file from the instance's id and lit by the clock. The menu in the game gets the same colours.
+
 ## Releasing an update
 One-time setup: put this folder in a **public** GitHub repository (VS Code: Source Control, Publish to GitHub, public).
 
 Every update after that: raise `version` in `package.json`, commit and push to `main`. Or on GitHub: **Actions > Release an update > Run workflow**; the version can stay empty there.
 
-The workflow runs the tests, builds the Windows installer and publishes it as a release. Installed copies look every 20 minutes, and when the window gets focus, and show **New Version Available** next to Play. One press downloads, verifies, installs and restarts.
+The workflow runs the tests, builds the Windows installer and publishes it as a release. Installed copies look every 20 minutes, and when the window gets focus, and show **New Version Available** next to Play. One press downloads, verifies, installs and restarts. With Settings > Launcher > Update by itself (on by default) the download happens in the background and installs when Clawd closes.
 
 Share this link; it always gives the newest installer: `https://github.com/motiejusz/clawd-launcher/releases/latest/download/Clawd-Launcher-Setup.exe`. Only installers built by the workflow know where updates come from.
 
 To build by hand: `npm run dist:win`, `dist:mac` or `dist:linux`. Those builds do not update themselves.
 
 ## Setup you need to do
-- **Discord:** the application ID is in `src/main/config.js`. Upload the transparent logo there as an art asset named `clawd` (discord.com/developers, your application, Rich Presence, Art Assets).
+- **Discord:** the application ID, the line "Made by Clawd Studio's" and the picture (`build/discord.png` of this repository) are in `src/main/config.js`. Nothing has to be uploaded to Discord.
 - **Friends:** run the server in `server/` somewhere everybody can reach and put its address in `src/main/config.js`. See `server/README.md`. Without it, players can enter an address or host on their own PC for their network.
 - **Microsoft sign-in:** works out of the box with Minecraft's own sign-in client ID, as many open-source launchers do. If you plan to publish the launcher, register your own Azure application, have Mojang approve it (aka.ms/mce-reviewappid) and enter its ID in Settings > Accounts > Advanced.
 - **Linux:** needs an unlocked keyring (gnome-keyring or KWallet) to remember sign-ins. Otherwise you sign in again after each restart.

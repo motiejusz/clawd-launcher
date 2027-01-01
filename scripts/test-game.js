@@ -104,7 +104,7 @@ const until = async (fn, what, ms = 15000) => { const t = Date.now(); for (;;) {
 
   console.log('Discord');
   await test('presence follows the game and respects privacy', async () => {
-    await until(() => dc.seen.length, 'presence'); assert(dc.seen.some((a) => a && a.details === 'Idling' && a.state === 'Made by Martinez' && a.assets.large_image === 'clawd')); assert(dc.seen.some((a) => a && a.details === 'mc.example.com' && a.state === 'Made by Martinez' && /Fabric 1\.21\.11, Fab/.test(a.assets.large_text)));
+    await until(() => dc.seen.length, 'presence'); assert(dc.seen.some((a) => a && a.details === 'Idling' && a.state === "Made by Clawd Studio's" && /^https:.*discord\.png$/.test(a.assets.large_image) && !a.buttons && !a.timestamps)); assert(dc.seen.some((a) => a && a.details === 'mc.example.com' && a.state === "Made by Clawd Studio's" && a.assets.large_text === 'Minecraft 1.21.11'));
     for (const [a, b] of [['donutsmp.net:25565', 'donutsmp.net'], ['DonutSMP.net.', 'donutsmp.net'], ['84.15.2.9', ''], ['192.168.1.4:25565', ''], ['localhost', ''], ['pc.local', '']]) assert.equal(discord.publicAddress(a), b, a);
     dc.seen.length = 0; store.set({ discord: { showServer: false, showInstance: false, customStatus: 'Hello' } }); await discord.applySettings(); const g = await play({ name: 'SecretName', mcVersion: '1.21.11', loader: 'fabric' }, { server: 'mc.example.com' }); await until(() => dc.seen.some((a) => a && a.details === 'Playing multiplayer' && a.state === 'Hello'), 'private presence'); assert(!/SecretName|example\.com/.test(JSON.stringify(dc.seen))); await g.quit();
     store.set({ discord: { enabled: false } }); await discord.applySettings(); assert(!discord.status().connected);

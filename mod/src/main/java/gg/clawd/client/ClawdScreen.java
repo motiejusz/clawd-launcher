@@ -151,7 +151,7 @@ public final class ClawdScreen extends Screen {
         for (Modules.Module m : Modules.ALL) if (m.hud && m.on()) {
             int x = Math.round(Hud.left(m, W) * s), y = Math.round(Hud.top(m, H) * s), w = Math.round(m.w * s), h = Math.round(m.h * s);
             boolean hov = add(x, y, w, h, () -> { dragging = m; grabX = Math.round((mx - x) / s); grabY = Math.round((my - y) / s); });
-            int c = m == dragging || hov ? Gfx.ACCENT : 0x66FE8455; g.fill(x - 1, y - 1, x + w + 1, y, c); g.fill(x - 1, y + h, x + w + 1, y + h + 1, c); g.fill(x - 1, y, x, y + h, c); g.fill(x + w, y, x + w + 1, y + h, c);
+            int c = m == dragging || hov ? Gfx.ACCENT : Gfx.alpha(Gfx.ACCENT, 0.4f); g.fill(x - 1, y - 1, x + w + 1, y, c); g.fill(x - 1, y + h, x + w + 1, y + h + 1, c); g.fill(x - 1, y, x, y + h, c); g.fill(x + w, y, x + w + 1, y + h, c);
         }
         Gfx.textMid(g, Lang.t("Drag anything to move it"), W / 2, H / 2 - 24, Gfx.TEXT);
         button(g, W / 2 - 40, H / 2 - 8, 80, 18, Lang.t("Done"), true, () -> { editor = false; Modules.save(); });

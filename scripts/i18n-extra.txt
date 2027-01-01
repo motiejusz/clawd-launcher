@@ -147,3 +147,13 @@ Your custom application ID is not approved for Minecraft yet. Apply at aka.ms/mc
 Your sign-in expired
 Wide arms
 Slim arms
+Accent
+Background
+Panels
+Text
+Its own land
+Newest screenshot
+Choose an instance on Home
+Play the chosen instance
+Like Windows
+Your own

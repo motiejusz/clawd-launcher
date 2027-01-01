@@ -125,7 +125,7 @@ async function launch(instanceId, opts = {}) {
     if (world && !game.supportsWorldJoin(files.v)) { world = null; notify('info', 'Opening the main menu', 'Minecraft can jump straight into a world from version 1.20 on.'); }
     const args = game.buildArgs(files, { auth: account, gameDir, memoryMB: plan.memoryMB, minMB: plan.minMB, jvm: plan.jvm, fullscreen: !!res.fullscreen, width: res.width || 1280, height: res.height || 720, server: opts.server, world });
 
-    if (withMod) { run.ticket = await bridge.ticket(instanceId); args.unshift(`-Dclawd.bridge=${run.ticket.value}`, `-Dclawd.lang=${settings.language}`); }
+    if (withMod) { run.ticket = await bridge.ticket(instanceId); args.unshift(`-Dclawd.bridge=${run.ticket.value}`, `-Dclawd.lang=${settings.language}`, `-Dclawd.colors=${(settings.gameColors || []).map((c) => c.slice(1)).join(',')}`); }
 
     const logFile = path.join(instances.dirOf(instanceId), 'launcher-output.log');
     fs.writeFileSync(logFile, `# Clawd Launcher ${new Date().toISOString()}\n# ${jv.path}\n# ${versionId} preset=${plan.presetId} memory=${plan.memoryMB}M\n`);

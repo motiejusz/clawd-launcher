@@ -195,7 +195,7 @@ async function applyFix(inst, fix) {
 
 function crashDialog(id, problems) {
   const inst = instById(id); if (!inst) return;
-  modal({ title: `${inst.name} ${t('crashed')}`, body: [h('p', { class: 'muted' }, problems.length ? t('Clawd found likely causes:') : t('Clawd could not pinpoint the cause. The log has the details.')), ...problems.map((p) => problemCard(inst, p))], actions: [{ label: t('Close') }, { label: t('Open logs'), kind: 'primary', onclick: (c) => { c(); go('instance', { id, tab: 'logs' }); } }] });
+  modal({ title: `${inst.name} ${t('crashed')}`, body: [h('div', { class: 'row', style: { gap: '16px' } }, mascot(84, 'detective'), h('p', { class: 'muted grow' }, problems.length ? t('Clawd found likely causes:') : t('Clawd could not pinpoint the cause. The log has the details.'))), ...problems.map((p) => problemCard(inst, p))], actions: [{ label: t('Close') }, { label: t('Open logs'), kind: 'primary', onclick: (c) => { c(); go('instance', { id, tab: 'logs' }); } }] });
 }
 
 /* ---- performance (per instance) ---- */
@@ -235,12 +235,12 @@ async function tabSettings(body, inst) {
   const save = (patch) => guard(async () => { await api('inst:update', inst.id, patch); await refreshInstances(); });
   body.append(h('div', { class: 'panel' },
     h('div', { class: 'setting' }, h('div', { class: 'grow' }, t('Name')), h('div', { class: 'ctl' }, h('input', { class: 'input', value: inst.name, maxlength: 60, onchange: (e) => { if (e.target.value.trim()) save({ name: e.target.value.trim() }).then(() => render()); } }))),
-    h('div', { class: 'setting' }, h('div', { class: 'grow' }, t('Icon')), h('div', { class: 'ctl', style: { width: '390px' } }, (() => {
+    h('div', { class: 'setting' }, h('div', { class: 'grow' }, t('Icon')), h('div', { class: 'ctl', style: { width: '480px' } }, (() => {
       const x = instTile(inst); const cur = x || { who: 'clawd', c: 0 }; const set = (who, c) => save({ icon: `clawd:${who}:${c}` }).then(() => render());
       return h('div', { class: 'col', style: { alignItems: 'flex-end' } },
-        h('div', { class: 'picker' }, Object.keys(CLAWDS).map((who) => h('button', { class: 'pick' + (x && x.who === who ? ' on' : ''), 'aria-label': who, 'aria-pressed': String(!!x && x.who === who), style: { background: TILES[cur.c] }, onclick: () => set(who, cur.c) }, tileImg({ who }))),
+        h('div', { class: 'picker' }, Object.keys(CLAWDS).map((who) => h('button', { class: 'pick' + (x && x.who === who ? ' on' : ''), 'aria-label': who, 'aria-pressed': String(!!x && x.who === who), onclick: () => set(who, cur.c) }, h('img', { src: CLAWDS[who], alt: '', class: smooth(who).trim() }))),
           h('button', { class: 'pick' + (x ? '' : ' on'), 'aria-label': t('Your own picture'), title: t('Your own picture'), onclick: () => guard(async () => { if (await api('inst:pickIcon', inst.id)) { await refreshInstances(); render(); } }) }, x ? icon('image') : h('img', { class: 'smooth', src: inst.icon, alt: '' }))),
-        h('div', { class: 'picker' }, TILES.map((c, n) => h('button', { class: 'swatch' + (x && x.c === n ? ' on' : ''), 'aria-label': `${t('Color')} ${n + 1}`, 'aria-pressed': String(!!x && x.c === n), style: { background: c }, onclick: () => set(cur.who, n) }))));
+        h('div', { class: 'lands' }, LANDS.map((l, n) => h('button', { class: 'land' + (x && x.c === n ? ' on' : ''), 'aria-label': t(l.name), title: t(l.name), 'aria-pressed': String(!!x && x.c === n), style: { backgroundImage: `url(${landIcon(n, seedOf(inst.id))})` }, onclick: () => set(cur.who, n) }))));
     })())),
     h('div', { class: 'setting' }, h('div', { class: 'grow' }, t('Game version'), h('div', { class: 'desc' }, `${LOADER_NAMES[inst.loader]} ${inst.loaderVersion || ''} - Minecraft ${inst.mcVersion}`)), h('div', { class: 'ctl' })),
     (() => { const fits = inst.mcVersion === '1.21.11' && ['fabric', 'quilt'].includes(inst.loader); return h('div', { class: 'setting' }, h('div', { class: 'grow' }, t('Clawd Settings in game'), h('div', { class: 'desc' }, fits ? t('Press Right Shift while playing for the HUD, item physics, zoom and friends.') : t('Works on Minecraft 1.21.11 with Fabric or Quilt.'))), fits ? toggle(inst.clawdMod !== false, (v) => save({ clawdMod: v })) : h('span', { class: 'small faint' }, t('Not available'))); })(),

@@ -76,10 +76,11 @@ function icon(name, cls = '') {
 const iconBtn = (name, label, onclick, extra = '') => h('button', { class: 'icon-btn ' + extra, 'aria-label': label, title: label, onclick }, icon(name));
 
 /* -------------------------------- Clawd -------------------------------- */
-/** The only mascot. Two pictures: 'clawd' (coffee and laptop) and 'explorer' (hat and map). */
-const CLAWDS = { clawd: 'assets/logo.png', explorer: 'assets/explorer.png' };
+/** The only mascot, in three pictures: 'clawd' (coffee and laptop), 'explorer' (hat and map) and 'detective' (looking for something). */
+const CLAWDS = { clawd: 'assets/logo.png', explorer: 'assets/explorer.png', detective: 'assets/detective.png' };
+const smooth = (who) => (who === 'clawd' || !CLAWDS[who] ? '' : ' smooth'); // these two are drawn finer than one pixel per square
 const logoSrc = (id = S.settings && S.settings.logo) => CLAWDS[id] || CLAWDS.clawd;
-const mascot = (size = 96, who = 'clawd') => h('img', { class: 'clawd' + (who === 'explorer' ? ' smooth' : ''), src: CLAWDS[who], width: size, height: size, alt: '' });
+const mascot = (size = 96, who = 'clawd') => h('img', { class: 'clawd' + smooth(who), src: CLAWDS[who], width: size, height: size, alt: '' });
 /** Empty state: Clawd, what this place is, and the way forward. */
 const emptyState = (who, title, text, ...actions) => h('div', { class: 'empty panel' }, mascot(104, who), title && h('h3', {}, title), text && h('p', {}, text), actions.length ? h('div', { class: 'row' }, actions) : null);
 

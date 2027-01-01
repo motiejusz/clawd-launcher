@@ -29,7 +29,7 @@ async function viewBrowse(root, params = {}) {
       if (B.favorites) {
         const fav = (S.settings.favorites || []).filter((f) => f.type === B.type && (!B.query || f.title.toLowerCase().includes(B.query.toLowerCase())));
         B.hits = fav.map((f) => ({ ...f, description: '', downloads: 0, follows: 0, categories: [], author: '' })); B.total = fav.length; results.replaceChildren(...B.hits.map(hitCard)); foot.replaceChildren();
-        count.textContent = `${t('Results')}: ${fav.length}`; if (!fav.length) results.append(h('div', { class: 'empty' }, mascot(96, 'explorer'), h('h3', {}, t('No favorites yet')), h('p', {}, t('Tap the star on any project to keep it here.')))); return;
+        count.textContent = `${t('Results')}: ${fav.length}`; if (!fav.length) results.append(h('div', { class: 'empty' }, mascot(120, 'detective'), h('h3', {}, t('No favorites yet')), h('p', {}, t('Tap the star on any project to keep it here.')))); return;
       }
       const f = effectiveFilter();
       const r = await api('mr:search', { type: B.type, query: B.query, mcVersion: f.mcVersion || undefined, loader: f.loader || undefined, categories: B.categories, sort: B.sort, offset: B.hits.length, limit: 20 });
@@ -39,10 +39,10 @@ async function viewBrowse(root, params = {}) {
       results.append(...r.hits.map(hitCard));
       count.textContent = `${t('Results')}: ${fmtNum(r.total)}`;
       foot.replaceChildren(B.hits.length < B.total ? h('button', { class: 'btn', onclick: () => load(false) }, t('Load more')) : null);
-      if (!B.hits.length) { results.replaceChildren(h('div', { class: 'empty' }, mascot(96, 'explorer'), h('h3', {}, t('Nothing found')), h('p', {}, t('Try a different search, or clear the version and loader filters.')))); }
+      if (!B.hits.length) { results.replaceChildren(h('div', { class: 'empty' }, mascot(120, 'detective'), h('h3', {}, t('Nothing found')), h('p', {}, t('Try a different search, or clear the version and loader filters.')))); }
     } catch (e) {
       if (mine !== seq) return;
-      results.replaceChildren(h('div', { class: 'empty' }, mascot(96, 'explorer'), h('h3', {}, e.offline ? t('You are offline') : t('Modrinth could not be reached')), h('p', {}, e.offline ? t('Connect to the internet to browse. Installed content still works.') : String(e.message)), h('button', { class: 'btn', onclick: () => load(true) }, t('Try again'))));
+      results.replaceChildren(h('div', { class: 'empty' }, mascot(120, 'detective'), h('h3', {}, e.offline ? t('You are offline') : t('Modrinth could not be reached')), h('p', {}, e.offline ? t('Connect to the internet to browse. Installed content still works.') : String(e.message)), h('button', { class: 'btn', onclick: () => load(true) }, t('Try again'))));
       foot.replaceChildren();
     }
   }

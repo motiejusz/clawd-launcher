@@ -25,6 +25,7 @@ const downloads = require('./downloads');
 const friends = require('./friends');
 const bridge = require('./bridge');
 const updater = require('./updater');
+const config = require('./config');
 
 let win = null;
 let tray = null;
@@ -32,7 +33,7 @@ let quitting = false;
 const ASSETS = path.join(__dirname, '..', 'renderer', 'assets');
 /** Window, taskbar and tray picture follow the logo chosen in Settings. */
 function logoImage() {
-  if (store.get().logo === 'explorer') return nativeImage.createFromPath(path.join(ASSETS, 'explorer.png'));
+  const who = store.get().logo; if (who === 'explorer' || who === 'detective') return nativeImage.createFromPath(path.join(ASSETS, who + '.png'));
   return nativeImage.createFromPath(path.join(__dirname, process.platform === 'win32' ? 'icon.ico' : 'icon.png')); // closer crop, so Clawd fills the taskbar
 }
 
@@ -42,7 +43,7 @@ function createWindow() {
   const isMac = process.platform === 'darwin';
   win = new BrowserWindow({
     width: 1280, height: 800, minWidth: 1000, minHeight: 640, show: false, frame: false,
-    titleBarStyle: isMac ? 'hiddenInset' : undefined, backgroundColor: '#1c1b1a', icon: logoImage(), title: 'Clawd Launcher',
+    titleBarStyle: isMac ? 'hiddenInset' : undefined, backgroundColor: store.get().windowBg || '#1A181B', icon: logoImage(), title: 'Clawd Launcher',
     webPreferences: { preload: path.join(__dirname, '..', 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, backgroundThrottling: true },
   });
   win.once('ready-to-show', () => win.show());
@@ -135,7 +136,7 @@ handle('app:info', async () => {
     if (d) gpu = d.deviceString || (g.auxAttributes && g.auxAttributes.glRenderer) || `GPU ${Number(d.vendorId).toString(16)}:${Number(d.deviceId).toString(16)}`;
   } catch {}
   launch.setGpu(gpu);
-  return { version: app.getVersion(), base: P.BASE, hardware: launch.hw(), canUpdate: updater.can(), electron: process.versions.electron, systemDark: nativeTheme.shouldUseDarkColors };
+  return { version: app.getVersion(), base: P.BASE, hardware: launch.hw(), canUpdate: updater.can(), madeBy: config.madeBy, electron: process.versions.electron, systemDark: nativeTheme.shouldUseDarkColors };
 });
 handle('settings:get', () => store.get());
 handle('settings:set', (patch) => {
@@ -143,6 +144,7 @@ handle('settings:set', (patch) => {
   if ('downloadLimitKBps' in patch) util.setSpeedLimit(s.downloadLimitKBps);
   if ('discord' in patch) discord.applySettings();
   if ('friends' in patch) { if (['enabled', 'server', 'host'].some((k) => k in patch.friends)) friends.restart(); else friends.pushStatus(); }
+  if ('autoUpdate' in patch) updater.applySettings();
   if ('logo' in patch) { if (win && process.platform !== 'darwin') win.setIcon(logoImage()); if (tray) tray.setImage(logoImage().resize({ width: 20, height: 20 })); }
   return s;
 });
@@ -240,6 +242,13 @@ handle('inst:thumb', (id, file) => {
   const img = nativeImage.createFromPath(full);
   return img.isEmpty() ? null : 'data:image/jpeg;base64,' + img.resize({ width: 480, quality: 'good' }).toJPEG(80).toString('base64');
 });
+const pictures = new Map(); // large enough for Home; the newest dozen stay in memory
+handle('inst:picture', (id, file) => {
+  const full = util.within(path.join(instances.gameDir(id), 'screenshots'), file); const key = full + fs.statSync(full).mtimeMs; if (pictures.has(key)) return pictures.get(key);
+  const img = nativeImage.createFromPath(full); if (img.isEmpty()) return null;
+  const url = 'data:image/jpeg;base64,' + (img.getSize().width > 1600 ? img.resize({ width: 1600, quality: 'best' }) : img).toJPEG(86).toString('base64'); pictures.set(key, url); if (pictures.size > 12) pictures.delete(pictures.keys().next().value); return url;
+});
+handle('shots:recent', (n = 3, id = null) => (id ? [{ id }] : instances.list()).flatMap((i) => { try { return instances.screenshots(i.id).slice(0, n).map((s) => ({ id: i.id, file: s.file, modified: s.modified })); } catch { return []; } }).sort((a, b) => b.modified - a.modified).slice(0, n));
 handle('inst:openScreenshot', (id, file) => shell.openPath(util.within(path.join(instances.gameDir(id), 'screenshots'), file)));
 handle('inst:logs', (id) => instances.logs(id).map((l) => ({ kind: l.kind, name: l.name, modified: l.modified })));
 handle('inst:readLog', (id, name) => {

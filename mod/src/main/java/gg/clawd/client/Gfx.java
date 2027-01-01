@@ -6,8 +6,20 @@ import net.minecraft.client.gui.DrawContext;
 
 /** Small drawing kit: rounded boxes at half-pixel detail, text, and Clawd as pixels. */
 public final class Gfx {
-    public static final int ACCENT = 0xFFFE8455, INK = 0xFF1E1C1F, TEXT = 0xFFF7F1E8, MUTED = 0xFFA59D96, FAINT = 0xFF756E78;
-    public static final int BG = 0xF21E1C1F, PANEL = 0xFF262328, RAISED = 0xFF2F2C32, HOVER = 0xFF38343B, LINE = 0xFF3A363E, OK = 0xFF6FCF97, BAD = 0xFFF2706B;
+    /** Accent, background, panels and text come from the launcher's theme. The rest is mixed from them. */
+    private static final int[] THEME = theme(System.getProperty("clawd.colors", ""));
+    public static final int ACCENT = THEME[0], BG = (THEME[1] & 0xFFFFFF) | 0xF2000000, PANEL = THEME[2], TEXT = THEME[3];
+    public static final int INK = light(ACCENT) ? 0xFF1A1517 : 0xFFFFFFFF, MUTED = mix(PANEL, TEXT, 0.68f), FAINT = mix(PANEL, TEXT, 0.48f);
+    public static final int RAISED = mix(PANEL, TEXT, 0.08f), HOVER = mix(PANEL, TEXT, 0.16f), LINE = mix(PANEL, TEXT, 0.13f), OK = light(PANEL) ? 0xFF1F8F45 : 0xFF6FCF97, BAD = light(PANEL) ? 0xFFC9352C : 0xFFF2706B;
+    /** On top of the world instead of on a panel, so always light on dark. */
+    public static final int HUD = 0xFFF7F1E8;
+
+    private static int[] theme(String s) {
+        int[] c = {0xFFFE8455, 0xFF1A181B, 0xFF252227, 0xFFF7F1E8}; String[] p = s.split(",");
+        if (p.length == 4) try { int[] n = new int[4]; for (int i = 0; i < 4; i++) n[i] = 0xFF000000 | Integer.parseInt(p[i], 16); return n; } catch (NumberFormatException e) { return c; }
+        return c;
+    }
+    private static boolean light(int c) { return ((c >> 16 & 255) * 299 + (c >> 8 & 255) * 587 + (c & 255) * 114) / 1000 > 128; }
     private Gfx() {}
 
     public static TextRenderer font() { return MinecraftClient.getInstance().textRenderer; }

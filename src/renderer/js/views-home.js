@@ -1,18 +1,19 @@
 'use strict';
 /* Home dashboard + shared instance widgets (play, launch status, new-instance dialog). */
 
-/** An instance picture is the player's own image (data URL) or Clawd on a coloured tile: "clawd:<picture>:<colour>". */
-const TILES = ['#F6DDB8', '#A9C29A', '#9CC3D5', '#BBAFD8', '#EBB9B3', '#F3D37E', '#9FD3C4', '#4A444D'];
+/** An instance picture is the player's own image (data URL) or Clawd in some land: "clawd:<picture>:<land>". Without a choice, both follow from the id. */
 function instTile(inst) {
   if (/^data:image\//.test(inst.icon || '')) return null;
-  const m = /^clawd:(clawd|explorer):(\d)$/.exec(inst.icon || '');
-  const n = [...String(inst.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  return m ? { who: m[1], c: Number(m[2]) % TILES.length } : { who: n % 3 ? 'clawd' : 'explorer', c: (n >>> 3) % TILES.length };
+  return tileOf(inst);
 }
-const tileImg = (x) => h('img', { class: 'logo' + (x.who === 'explorer' ? ' smooth' : ''), src: CLAWDS[x.who], alt: '' });
+function tileOf(inst) {
+  const m = /^clawd:(clawd|explorer|detective):(\d)$/.exec(inst.icon || ''); const n = seedOf(inst.id);
+  return m ? { who: m[1], c: Number(m[2]) % LANDS.length } : { who: Object.keys(CLAWDS)[n % 3], c: (n >>> 3) % LANDS.length };
+}
+const tileImg = (x) => h('img', { class: 'logo' + smooth(x.who), src: CLAWDS[x.who], alt: '' });
 function instIcon(inst, cls = 'inst-icon') {
   const x = instTile(inst);
-  return x ? h('div', { class: cls, style: { background: TILES[x.c] } }, tileImg(x)) : h('div', { class: cls }, h('img', { src: inst.icon, alt: '' }));
+  return x ? h('div', { class: cls, style: { backgroundImage: `url(${landIcon(x.c, seedOf(inst.id))})` } }, tileImg(x)) : h('div', { class: cls }, h('img', { src: inst.icon, alt: '' }));
 }
 
 async function playInstance(id, opts) {
@@ -133,7 +134,7 @@ function signInDialog() {
   const waiting = (text) => h('div', { class: 'signin-status muted', role: 'status' }, h('span', { class: 'pulse' }), text);
   const alt = (label, fn) => h('button', { class: 'btn ghost sm', onclick: fn }, label);
   const success = (r) => { ok = true; S.accounts = r; toast(`${t('Signed in as')} ${r.account.name}`, 'ok'); m.close(); render(); };
-  const problem = (e, retry) => show(mascot(96, 'explorer'), h('h3', {}, t('Sign-in did not finish')), h('p', { class: 'muted' }, t(e.message)), h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: retry }, t('Try again')), retry === useCode ? alt(t('Use a sign-in window'), useWindow) : alt(t('Use my browser'), useCode)));
+  const problem = (e, retry) => show(mascot(110, 'detective'), h('h3', {}, t('Sign-in did not finish')), h('p', { class: 'muted' }, t(e.message)), h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: retry }, t('Try again')), retry === useCode ? alt(t('Use a sign-in window'), useWindow) : alt(t('Use my browser'), useCode)));
 
   async function useCode() {
     const mine = ++run;
@@ -163,59 +164,85 @@ function signInDialog() {
 }
 
 /* -------------------------------- home view -------------------------------- */
+/** Nine places like in the game: first the player's own order, then whatever was played last. */
+function hotbar() {
+  const own = (S.settings.hotbar || []).map(instById).filter(Boolean);
+  const rest = S.instances.filter((i) => !own.includes(i)).sort((a, b) => (b.lastPlayed || b.created || 0) - (a.lastPlayed || a.created || 0));
+  return [...own, ...rest].slice(0, 9);
+}
+const homeInstance = () => instById(S.homeInstance) || hotbar()[0] || null;
+function pickSlot(n) {
+  const i = hotbar()[n]; if (!i || i === homeInstance()) return; S.homeInstance = i.id; blip(440 + n * 40);
+  const old = $('.hero'); if (old) { const now = heroScene(); now.classList.add('swapped'); old.replaceWith(now); $(`.slot:nth-of-type(${n + 1})`, now).classList.add('picked'); moveFrame(now); rerenderLaunch(); }
+}
+/** 1 to 9 and the arrows choose, Enter plays. */
+function hotbarKey(e) {
+  const list = hotbar(); const at = list.indexOf(homeInstance()); const k = e.key;
+  if (/^[1-9]$/.test(k)) pickSlot(k - 1);
+  else if (k === 'ArrowRight' && at < list.length - 1) pickSlot(at + 1); else if (k === 'ArrowLeft' && at > 0) pickSlot(at - 1);
+  else if (k === 'Enter' && at >= 0 && (document.activeElement === document.body || document.activeElement.id === 'view') && !e.repeat) playInstance(list[at].id);
+  else return; e.preventDefault();
+}
+let frameAt = 0;
+/** The white frame slides to the chosen place. */
+function moveFrame(root) {
+  const f = $('.hotbar .frame', root); const s = $('.slot.sel', root); if (!f || !s) return; const x = s.offsetLeft - 4; f.style.transform = `translateX(${x}px)`;
+  if (motionOn() && frameAt !== x) f.animate([{ transform: `translateX(${frameAt}px)` }, { transform: `translateX(${x}px)` }], { duration: 260, easing: SPRING }); frameAt = x;
+}
+function hotbarEl(sel) {
+  const list = hotbar(); let dragged = -1; let wheelAt = 0;
+  const slots = Array.from({ length: 9 }, (_, n) => {
+    const i = list[n];
+    if (!i) return h('button', { class: 'slot', 'aria-label': n === list.length ? t('New instance') : t('Empty'), tabindex: n === list.length ? 0 : -1, onclick: () => newInstanceDialog() }, n === list.length ? icon('plus') : null, n === list.length && h('span', { class: 'tip' }, t('New instance')));
+    const b = h('button', { class: 'slot' + (i === sel ? ' sel' : ''), 'aria-label': i.name, 'aria-pressed': String(i === sel), draggable: true, onclick: () => pickSlot(n), ondblclick: () => playInstance(i.id), oncontextmenu: (e) => { e.preventDefault(); instanceMenu(e.clientX, e.clientY, i); } },
+      instIcon(i), h('kbd', {}, String(n + 1)), isRunning(i.id) && h('span', { class: 'live' }), h('span', { class: 'tip' }, i.name, h('small', {}, instLabel(i))));
+    b.addEventListener('dragstart', (e) => { dragged = n; e.dataTransfer.effectAllowed = 'move'; b.classList.add('drag'); }); b.addEventListener('dragend', () => b.classList.remove('drag'));
+    b.addEventListener('dragover', (e) => { if (dragged >= 0) { e.preventDefault(); b.classList.add('over'); } }); b.addEventListener('dragleave', () => b.classList.remove('over'));
+    b.addEventListener('drop', () => { if (dragged < 0 || dragged === n) return; const ids = list.map((x) => x.id); const [m] = ids.splice(dragged, 1); ids.splice(n, 0, m); save({ hotbar: ids }, render); });
+    return b;
+  });
+  return h('div', { class: 'hotbar', role: 'group', 'aria-label': t('Instances'), onwheel: (e) => { e.preventDefault(); if (e.timeStamp - wheelAt < 70) return; wheelAt = e.timeStamp; const at = list.indexOf(sel); if (list.length) pickSlot((at + (e.deltaY > 0 ? 1 : -1) + list.length) % list.length); } }, slots, sel && h('span', { class: 'frame' }));
+}
+function heroScene() {
+  const a = activeAccount(); const i = homeInstance(); const x = i ? tileOf(i) : { who: S.settings.logo, c: 1 }; const night = daylight(hourNow()) < 0.5 || LANDS[x.c].fixed;
+  const el = h('section', { class: 'hero' + (night ? ' dark-sky' : '') + (LANDS[x.c].fixed ? ' no-sky' : '') }, sceneCanvas(x.c, seedOf(i ? i.id : 'clawd')), cloudRow(x.c + 3));
+  if (i && S.settings.homePicture === 'shot') api('shots:recent', 1, i.id).then(async ([s]) => { const src = s && (await api('inst:picture', i.id, s.file)); if (!src) return; el.append(h('img', { class: 'hero-shot', src, alt: '' })); el.classList.add('shot', 'no-sky'); }).catch(() => {});
+  const meta = i && [instLabel(i), i.playtimeMs >= 60000 && `${fmtDur(i.playtimeMs)} ${t('played')}`, i.lastPlayed && `${t('Last played')}: ${ago(i.lastPlayed)}`].filter(Boolean);
+  el.append(h('div', { class: 'hero-text' }, h('h1', {}, i ? i.name : t('Welcome to Clawd')), h('p', { class: 'hero-sub' }, i ? meta.join(',  ') : t('Create your first instance to start playing. Clawd installs Java, the game and performance mods for you.')),
+    h('div', { class: 'play-row' }, i ? playButton(i.id) : h('button', { class: 'play-btn', onclick: () => newInstanceDialog() }, icon('plus', 'line'), t('New instance')), updateSlot(),
+      i && h('button', { class: 'btn lg square', 'aria-label': t('Open'), title: t('Mods, worlds and settings'), onclick: () => go('instance', { id: i.id }) }, icon('sliders')), !a && h('button', { class: 'btn lg', onclick: () => signInDialog() }, t('Sign in with Microsoft'))),
+    i && h('div', { 'data-launch-slot': i.id }, launchStatusEl(i.id))),
+  h('div', { class: 'hero-side' }, accountBox()),
+  h('div', { class: 'hero-cast' }, heroClawd(x.who), a && skinStage(a, 270)), hotbarEl(i));
+  return el;
+}
+
 async function viewHome(root) {
-  const acct = activeAccount();
-  const sel = () => instById(S.homeInstance) || S.instances[0] || null;
-  if (!S.homeInstance && S.instances[0]) S.homeInstance = S.instances[0].id;
   const wd = S.settings.widgets;
+  root.append(heroScene());
+  const left = h('div', { class: 'home-col' }), right = h('div', { class: 'home-col' }); const foot = h('div', { class: 'home-foot' });
+  if (wd.shots !== false) left.append(shotsWidget());
+  if (wd.servers) left.append(serversWidget());
+  const friends = friendsWidget(); if (friends) right.append(friends);
+  if (wd.news) right.append(newsWidget());
+  const totalMs = S.instances.reduce((a, i) => a + (i.playtimeMs || 0), 0); const most = [...S.instances].sort((a, b) => (b.playtimeMs || 0) - (a.playtimeMs || 0))[0];
+  foot.append(h('span', { class: 'grow' }, wd.stats && totalMs >= 60000 ? [t('You have played for'), ' ', h('b', {}, fmtDur(totalMs)), '. ', t('Most of it in'), ' ', h('b', {}, most.name), '.'] : t('Keys 1 to 9 or the mouse wheel choose an instance, Enter plays it.')), h('button', { class: 'btn ghost sm', onclick: customizeDialog }, icon('sliders'), t('Customize')));
+  root.append(h('div', { class: 'home-main' }, left, right, foot));
+}
 
-  const totalMs = S.instances.reduce((a, i) => a + (i.playtimeMs || 0), 0);
-  const sessions = S.instances.reduce((a, i) => a + (i.sessions || 0), 0);
-  const most = [...S.instances].sort((a, b) => (b.playtimeMs || 0) - (a.playtimeMs || 0))[0];
-
-  /* hero */
-  const hero = h('section', { class: 'hero' });
-  const inst = sel();
-  if (inst) {
-    const instSel = h('select', { class: 'select', 'aria-label': t('Instance'), onchange: (e) => { S.homeInstance = e.target.value; render(); } }, ...S.instances.map((i) => h('option', { value: i.id, selected: i.id === inst.id }, `${i.name}  -  ${instLabel(i)}`)));
-    hero.append(
-      h('div', {},
-        h('h1', {}, acct ? `${t('Welcome back')}, ${acct.name}` : t('Welcome to Clawd')),
-        h('p', { class: 'muted' }, t('More frames. Less friction.')),
-        h('div', { class: 'play-row' }, playButton(inst.id), updateSlot(), h('div', { class: 'hero-sel' }, h('span', { class: 'label' }, t('Instance')), instSel)),
-        h('div', { 'data-launch-slot': inst.id }, launchStatusEl(inst.id))),
-      heroClawd());
-  } else {
-    hero.append(
-      h('div', {}, h('h1', {}, acct ? `${t('Welcome back')}, ${acct.name}` : t('Welcome to Clawd')), h('p', { class: 'muted' }, t('Create your first instance to start playing. Clawd installs Java, the game and performance mods for you.')),
-        h('div', { class: 'play-row' }, h('button', { class: 'play-btn', onclick: () => newInstanceDialog() }, icon('plus', 'line'), t('New instance')), updateSlot(), !acct && h('button', { class: 'btn lg', onclick: () => signInDialog() }, t('Sign in with Microsoft')))),
-      heroClawd());
-  }
-  root.append(h('div', { class: 'home-main' }, hero));
-
-  const main = $('.home-main', root);
-  /* stats */
-  if (wd.stats) main.append(h('div', { class: 'section-head' }, h('h2', {}, t('Playtime'))), h('div', { class: 'stat-grid' },
-    h('div', { class: 'stat' }, h('b', { 'data-count': totalMs, 'data-fmt': 'dur' }, fmtDur(totalMs)), h('span', {}, t('Total playtime'))),
-    h('div', { class: 'stat' }, h('b', { 'data-count': sessions }, String(sessions)), h('span', {}, t('Sessions'))),
-    h('div', { class: 'stat' }, h('b', { class: 'ellipsis' }, most && most.playtimeMs ? most.name : '-'), h('span', {}, t('Most played'))),
-    h('div', { class: 'stat' }, h('b', { 'data-count': S.instances.length }, String(S.instances.length)), h('span', {}, t('Instances')))));
-
-  /* jump in + library */
-  const recent = S.instances.filter((i) => i.lastPlayed).slice(0, 4);
-  if (recent.length) main.append(h('div', { class: 'section-head' }, h('h2', {}, t('Jump in'))), h('div', { class: 'jump' }, recent.map((i) => h('div', { class: 'jump-item' }, instIcon(i), h('div', { class: 'grow' }, h('b', { class: 'ellipsis', style: { display: 'block' } }, i.name), h('span', { class: 'muted small' }, `${instLabel(i)} - ${ago(i.lastPlayed)}`), h('div', { 'data-launch-slot': i.id }, launchStatusEl(i.id))), playButton(i.id, 'btn primary sm')))));
-  main.append(h('div', { class: 'section-head' }, h('h2', { class: 'grow' }, t('Library')),
-    h('button', { class: 'btn ghost sm', onclick: customizeDialog }, icon('settings'), t('Customize')),
-    h('button', { class: 'btn sm', onclick: importInstance }, icon('upload'), t('Import')),
-    h('button', { class: 'btn sm', onclick: () => newInstanceDialog() }, icon('plus'), t('New instance'))));
-  main.append(S.instances.length ? h('div', { class: 'inst-grid' }, S.instances.map(instanceCard)) : emptyInstances());
-
-  /* side column */
-  const side = h('aside', { class: 'home-side' });
-  side.append(accountBox());
-  if (wd.servers) side.append(serversWidget());
-  if (wd.news) side.append(newsWidget());
-  root.append(side);
+/** Newest screenshots from every instance. */
+function shotsWidget() {
+  const box = h('section', {}, h('h2', {}, t('Latest screenshots'))); const grid = h('div', { class: 'polaroids' }); box.append(grid); box.hidden = true;
+  api('shots:recent', 3).then(async (list) => {
+    if (!list.length) return; if (list.length < 3) grid.classList.add(list.length === 1 ? 'one' : 'two');
+    for (const s of list) { const b = h('button', { onclick: () => api('inst:openScreenshot', s.id, s.file) }, h('span', {}, `${(instById(s.id) || {}).name || ''}, ${ago(s.modified)}`)); grid.append(b); api('inst:picture', s.id, s.file).then((src) => src && b.prepend(h('img', { src, alt: '' }))).catch(() => {}); } box.hidden = false;
+  }).catch(() => {});
+  return box;
+}
+/** Friends who are online right now. Nothing to show means nothing is shown. */
+function friendsWidget() {
+  const list = (S.friends.friends || []).filter((f) => f.online); if (!list.length) return null;
+  return h('section', {}, h('h2', {}, t('Friends online')), list.slice(0, 5).map((f) => h('button', { class: 'fr-row', onclick: () => go('friends', { open: f.id }) }, friendHead(f, 36), h('span', { class: 'grow' }, h('b', { class: 'ellipsis' }, f.name), h('span', { class: 'small muted ellipsis' }, friendStatus(f))))));
 }
 
 const importInstance = () => guard(async () => { const i = await api('inst:import'); if (i) { await refreshInstances(); toast(`${i.name} ${t('imported')}`, 'ok'); render(); } });
@@ -244,19 +271,13 @@ async function deleteInstance(i) {
   await guard(async () => { await api('inst:remove', i.id); await refreshInstances(); if (S.view.name === 'instance') go('home'); else render(); });
 }
 
-/** "Playing as": the current player, a list to switch, and the skin in 3D. */
+/** The current player and a list to switch, in the corner of the scene. */
 function accountBox() {
-  const a = activeAccount();
-  const box = h('div', { class: 'col' }, h('h3', {}, t('Playing as')));
-  if (!a) {
-    box.append(h('div', { class: 'skin-box' }, mascot(104), h('p', { class: 'muted small', style: { textAlign: 'center' } }, t('Sign in to play online and see your skin here.')), h('button', { class: 'btn primary', onclick: () => signInDialog() }, t('Sign in with Microsoft'))));
-    return box;
-  }
+  const a = activeAccount(); if (!a) return null;
   const drop = h('div', { class: 'acct-drop' + (S.acctOpen ? ' open' : '') });
-  drop.append(h('button', { class: 'acct-head', 'aria-expanded': String(!!S.acctOpen), onclick: (e) => { S.acctOpen = drop.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(S.acctOpen)); } }, playerHead(a, 40), h('span', { class: 'grow' }, h('b', { class: 'ellipsis' }, a.name), h('span', { class: 'small muted' }, a.needsSignIn ? t('Sign in again') : t('Minecraft account'))), icon('down')),
-    h('div', { class: 'acct-fold' }, h('div', { class: 'acct-list' }, S.accounts.accounts.map((x) => accountRow(x)), addAccountRow(), h('button', { class: 'btn ghost sm', onclick: () => go('settings', { section: 'accounts' }) }, t('Manage accounts')))));
-  box.append(drop, a.needsSignIn && h('button', { class: 'btn primary', onclick: () => signInDialog() }, t('Sign in again')), skinStage(a, 250));
-  return box;
+  drop.append(h('button', { class: 'acct-head', 'aria-expanded': String(!!S.acctOpen), onclick: (e) => { S.acctOpen = drop.classList.toggle('open'); e.currentTarget.setAttribute('aria-expanded', String(S.acctOpen)); } }, playerHead(a, 36), h('span', { class: 'grow' }, h('b', { class: 'ellipsis' }, a.name), a.needsSignIn && h('span', { class: 'small', style: { color: 'var(--warn)' } }, t('Sign in again'))), icon('down')),
+    h('div', { class: 'acct-fold' }, h('div', { class: 'acct-list' }, S.accounts.accounts.map((x) => accountRow(x)), addAccountRow(), h('button', { class: 'btn ghost sm', onclick: () => go('settings', { section: 'accounts' }) }, t('Skins and capes')))));
+  return drop;
 }
 function accountRow(a) {
   const use = () => { if (a.needsSignIn) return signInDialog(); if (!a.active) guard(async () => { S.accounts = await api('acct:active', a.id); render(); }); };
@@ -267,33 +288,33 @@ function accountRow(a) {
 const addAccountRow = () => h('button', { class: 'acct-add', onclick: () => signInDialog() }, h('span', { class: 'acct-plus' }, icon('plus')), t('Add account'));
 
 function serversWidget() {
-  const box = h('div', { class: 'col' }, h('div', { class: 'row' }, h('h3', { class: 'grow' }, t('Recent servers')), h('button', { class: 'btn ghost sm', onclick: () => go('servers') }, t('All'))));
-  const list = (S.settings.recentServers || []).slice(0, 3);
-  if (!list.length) { box.append(h('p', { class: 'muted small' }, t('Servers you join from Clawd show up here.'))); return box; }
+  const box = h('section', {}, h('div', { class: 'row' }, h('h2', { class: 'grow' }, t('Your servers')), h('button', { class: 'btn ghost sm', onclick: () => go('servers') }, t('All'))));
+  const list = [...new Set([...(S.settings.recentServers || []), ...(S.settings.servers || []).map((x) => x.address)])].slice(0, 4); const col = h('div', { class: 'col list' }); box.append(col);
+  if (!list.length) { col.append(h('p', { class: 'muted' }, t('Servers you join from Clawd show up here.'))); return box; }
   for (const addr of list) {
-    const row = h('div', { class: 'srv-row' }, h('div', { class: 'srv-icon' }, icon('server')), h('div', { class: 'grow' }, h('b', { class: 'ellipsis', style: { display: 'block' } }, addr), h('span', { class: 'small muted' }, t('Checking…'))));
-    box.append(row);
-    api('srv:ping', addr).then((r) => { $('span', row).textContent = r.online ? `${r.players.online}/${r.players.max}  -  ${r.latency ?? '?'} ms` : t('Offline'); if (r.icon) $('.srv-icon', row).replaceChildren(h('img', { src: r.icon, class: 'srv-icon', alt: '' })); }).catch(() => ($('span', row).textContent = t('Offline')));
+    const join = h('button', { class: 'btn sm', onclick: () => { const i = homeInstance(); if (!i) return toast(t('Create an instance first.'), 'error'); playInstance(i.id, { server: addr }); } }, t('Join')); const lat = h('span', { class: 'small muted' });
+    const info = h('span', { class: 'small muted' }, t('Checking…')); const row = h('div', { class: 'srv-row' }, h('div', { class: 'srv-icon' }, icon('server')), h('div', { class: 'grow' }, h('b', { class: 'ellipsis', style: { display: 'block' } }, addr), info), lat, join);
+    col.append(row);
+    api('srv:ping', addr).then((r) => { info.textContent = r.online ? `${fmtNum(r.players.online)} ${t('players')}` : t('Offline'); if (r.online) lat.replaceChildren(latencyBars(r.latency), ` ${r.latency ?? '?'} ms`); if (r.icon) $('.srv-icon', row).replaceChildren(h('img', { src: r.icon, class: 'srv-icon', alt: '' })); }).catch(() => (info.textContent = t('Offline')));
   }
   return box;
 }
 
 function newsWidget() {
-  const box = h('div', { class: 'col' }, h('h3', {}, t('Minecraft news')));
-  const holder = h('div', { class: 'col' }, h('p', { class: 'muted small' }, t('Loading…')));
-  box.append(holder);
+  const holder = h('div', {}, h('p', { class: 'muted' }, t('Loading…')));
   api('news:get').then((list) => {
-    holder.replaceChildren(...list.slice(0, 4).map((n) => h('a', { class: 'news-card', href: n.url }, n.image ? h('img', { src: n.image, alt: '', loading: 'lazy' }) : null, h('div', {}, h('b', {}, n.title), h('span', { class: 'muted small' }, `${n.type === 'snapshot' ? t('Snapshot') : t('Release')} ${n.version}`)))));
-    if (!list.length) holder.replaceChildren(h('p', { class: 'muted small' }, t('No news right now.')));
-  }).catch(() => holder.replaceChildren(h('p', { class: 'muted small' }, t('News is unavailable offline.'))));
-  return box;
+    holder.replaceChildren(...list.slice(0, 5).map((n) => h('a', { class: 'news-row', href: n.url }, h('b', {}, n.title), h('span', { class: 'muted small' }, n.type === 'snapshot' ? t('Snapshot') : t('Release')))));
+    if (!list.length) holder.replaceChildren(h('p', { class: 'muted' }, t('No news right now.')));
+  }).catch(() => holder.replaceChildren(h('p', { class: 'muted' }, t('News is unavailable offline.'))));
+  return h('section', {}, h('h2', {}, t('Minecraft news')), holder);
 }
 
 function customizeDialog() {
-  const w = { ...S.settings.widgets };
+  const w = { shots: true, ...S.settings.widgets }; let pic = S.settings.homePicture || 'land';
   const row = (key, label) => h('div', { class: 'setting' }, h('div', { class: 'grow' }, label), toggle(w[key], (v) => { w[key] = v; }));
-  modal({ title: t('Customize dashboard'), body: [row('stats', t('Playtime statistics')), row('servers', t('Recent servers')), row('news', t('Minecraft news')), h('div', { class: 'setting' }, h('div', { class: 'grow' }, h('div', {}, t('Background image')), h('div', { class: 'desc' }, t('Shown behind the whole launcher.'))), h('div', { class: 'row' }, h('button', { class: 'btn sm', onclick: () => guard(async () => { if (await api('settings:pickBackground')) { await applySettings(); } }) }, t('Choose…')), S.settings.background && h('button', { class: 'btn sm ghost', onclick: () => guard(async () => { await api('settings:clearBackground'); await applySettings(); }) }, t('Remove'))))],
-    actions: [{ label: t('Cancel') }, { label: t('Save'), kind: 'primary', onclick: async (close) => { S.settings = await api('settings:set', { widgets: w }); close(); render(); } }] });
+  const seg = h('div', { class: 'seg' }); const draw = () => seg.replaceChildren(...[['land', 'Its own land'], ['shot', 'Newest screenshot']].map(([k, l]) => h('button', { class: pic === k ? 'on' : '', onclick: () => { pic = k; draw(); } }, t(l)))); draw();
+  modal({ title: t('Customize Home'), body: [h('div', { class: 'setting' }, h('div', { class: 'grow' }, t('Behind the instance')), seg), row('shots', t('Latest screenshots')), row('servers', t('Your servers')), row('news', t('Minecraft news')), row('stats', t('Playtime')), h('p', { class: 'hint' }, t('Drag instances in the hotbar to change their order.'))],
+    actions: [{ label: t('Cancel') }, { label: t('Save'), kind: 'primary', onclick: async (close) => { S.settings = await api('settings:set', { widgets: w, homePicture: pic }); close(); render(); } }] });
 }
 
 function toggle(value, onchange) {

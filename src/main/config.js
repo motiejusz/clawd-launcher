@@ -5,5 +5,7 @@ module.exports = {
   friendsServer: '',
   // discord.com/developers > your application > Application ID. Its name is what Discord shows after "Playing".
   discordAppId: '1588605657244893259',
-  madeBy: 'Made by Martinez',
+  madeBy: 'Made by Clawd Studio\'s',
+  // Picture in the presence: a public https address, or the name of an art asset uploaded to the application.
+  discordImage: 'https://raw.githubusercontent.com/motiejusz/clawd-launcher/main/build/discord.png',
 };

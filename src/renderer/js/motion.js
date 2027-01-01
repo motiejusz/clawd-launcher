@@ -8,7 +8,7 @@ document.documentElement.style.setProperty('--spring', SPRING);
 
 /* ---- changing pages: the old one fades while the new one arrives, and the picture you clicked travels along ---- */
 let clickedIcon = null, pageTurn = 0;
-addEventListener('click', (e) => { const c = e.target.closest && e.target.closest('.inst-card, .jump-item, .rail-btn'); clickedIcon = c && c.querySelector('.inst-icon, .rail-inst'); }, true);
+addEventListener('click', (e) => { const c = e.target.closest && e.target.closest('.inst-card, .jump-item'); clickedIcon = c && c.querySelector('.inst-icon'); }, true);
 async function pageChange(swap) {
   const root = document.documentElement;
   if (!S.booted || !motionOn() || !document.startViewTransition || document.hidden) return swap();
@@ -56,7 +56,7 @@ function placeMarkers() {
   }
 }
 new MutationObserver((list) => { if (list.some((m) => !(m.target.closest && m.target.closest('.logbox, .fr-list, .toast, .bar, .launch-status')))) placeMarkers(); }).observe(document.body, { childList: true, subtree: true });
-addEventListener('resize', placeMarkers);
+addEventListener('resize', () => { placeMarkers(); if (S.booted && S.view.name === 'home') moveFrame($('#view')); });
 document.fonts.ready.then(placeMarkers);
 
 /* ---- theme and accent changes open as a circle from where you clicked ---- */
@@ -85,10 +85,10 @@ function countUp(root) {
 }
 
 /* ---- Clawd on Home: breathes, follows the pointer a little, hops when clicked ---- */
-function heroClawd() {
-  const img = h('img', { src: logoSrc(), alt: 'Clawd', class: S.settings.logo === 'explorer' ? 'smooth' : '' });
+function heroClawd(who = S.settings.logo) {
+  const img = h('img', { src: logoSrc(who), alt: 'Clawd', class: smooth(who).trim() });
   const hop = () => { if (!motionOn()) return; blip(620); img.animate([{ transform: 'none' }, { transform: 'scale(1.1, .86)', offset: 0.15 }, { transform: 'translateY(-34px) scale(.95, 1.07) rotate(-5deg)', offset: 0.45 }, { transform: 'scale(1.09, .9)', offset: 0.78 }, { transform: 'none' }], { duration: 640, easing: 'ease-in-out' }); };
-  const box = h('button', { class: 'mascot', 'aria-label': 'Clawd', onclick: hop }, h('span', { class: 'mascot-shadow' }), h('span', { class: 'mascot-lean' }, img), Array.from({ length: 6 }, (_, i) => h('i', { class: 'bit', style: { '--n': i } })));
+  const box = h('button', { class: 'mascot', 'aria-label': 'Clawd', onclick: hop }, h('span', { class: 'mascot-shadow' }), h('span', { class: 'mascot-lean' }, img));
   return box;
 }
 /** Clawd leans toward the pointer. One measurement per visit and one write per frame, easing until he is there. */

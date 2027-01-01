@@ -1,5 +1,5 @@
 'use strict';
-// Discord Rich Presence over Discord's local socket, with privacy controls. Needs a Discord Application ID (Settings > Discord).
+// Discord Rich Presence over Discord's local socket, with privacy controls. Two quiet lines: where you are, and who made this.
 const net = require('net');
 const fs = require('fs');
 const path = require('path');
@@ -9,7 +9,6 @@ const store = require('./store');
 const bus = require('./bus');
 const config = require('./config');
 
-const LOADERS = { fabric: 'Fabric', quilt: 'Quilt', forge: 'Forge', neoforge: 'NeoForge' };
 
 let conn = null; // { sock, id, ready }
 let wanted = false;
@@ -74,13 +73,13 @@ function publicAddress(a) {
 }
 function build() {
   const c = cfg();
-  const a = { assets: { large_image: 'clawd', large_text: 'Clawd Launcher' }, instance: false };
+  const a = { assets: { large_image: config.discordImage, large_text: 'Clawd Launcher' }, instance: false };
   a.state = (c.customStatus || config.madeBy).slice(0, 128);
   if (state.mode === 'playing') {
     const ip = state.activity === 'multiplayer' && c.showServer ? publicAddress(state.server) : '';
     a.details = state.activity === 'multiplayer' ? ip || 'Playing multiplayer' : state.activity === 'singleplayer' ? 'Singleplayer' : 'In the main menu';
     const bits = []; // shown when someone points at the logo
-    if (c.showVersion && state.mcVersion) bits.push(`${state.loader && state.loader !== 'vanilla' ? LOADERS[state.loader] + ' ' : 'Minecraft '}${state.mcVersion}`);
+    if (c.showVersion && state.mcVersion) bits.push(`Minecraft ${state.mcVersion}`);
     if (c.showInstance && state.instance) bits.push(state.instance);
     if (bits.length) a.assets.large_text = bits.join(', ').slice(0, 128);
     if (c.showTime && state.startedAt) a.timestamps = { start: state.startedAt };

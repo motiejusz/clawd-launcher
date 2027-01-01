@@ -38,7 +38,7 @@ async function render(resetScroll) {
   const swap = () => {
     if (seq < shownSeq) return; shownSeq = seq; // a transition can start late: never put an older page over a newer one
     const top = toTop ? 0 : view.scrollTop; toTop = false; view.replaceChildren(root); view.scrollTop = top; view.classList.toggle('fixed', S.view.name === 'friends' && !!$('.fr-page', root)); if (resetScroll) countUp(root); restSkin(); drawRail(); drawTitle();
-    drawUpdate(); if (S.view.name === 'friends') settleFriends(); // news that came while this page was still off screen
+    drawUpdate(); if (S.view.name === 'home') moveFrame(root); if (S.view.name === 'friends') settleFriends(); // news that came while this page was still off screen
   };
   if (resetScroll) await pageChange(swap); else swap();
 }
@@ -48,12 +48,10 @@ function drawRail() {
   const rail = $('#rail');
   const cur = S.view.name;
   const btn = (key, ic, label, extra) => h('button', { class: 'rail-btn' + (cur === key && !extra ? ' active' : ''), 'data-nav': key, 'aria-label': t(label), 'aria-current': cur === key ? 'page' : null, onclick: () => go(key) }, icon(ic), h('span', { class: 'tip' }, t(label)));
-  const recent = [...S.instances].sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0)).slice(0, 3);
   const a = activeAccount();
   rail.replaceChildren(
     ...NAV.map(([k, ic, l]) => btn(k, ic, l)),
-    recent.length ? h('div', { class: 'rail-sep' }) : null,
-    ...recent.map((i) => h('button', { class: 'rail-btn', 'aria-label': i.name, onclick: () => go('instance', { id: i.id }), style: cur === 'instance' && S.view.params.id === i.id ? { background: 'var(--accent-lo)' } : null }, instIcon(i, 'rail-inst'), h('span', { class: 'tip' }, i.name))),
+    h('div', { class: 'rail-sep' }),
     h('button', { class: 'rail-btn', 'aria-label': t('New instance'), onclick: () => newInstanceDialog() }, icon('plus'), h('span', { class: 'tip' }, t('New instance'))),
     h('div', { style: { flex: 1 } }),
     h('button', { class: 'rail-btn' + (cur === 'settings' ? ' active' : ''), 'aria-label': t('Settings'), onclick: () => go('settings') }, icon('settings'), h('span', { class: 'tip' }, t('Settings'))),
@@ -98,17 +96,15 @@ function drawDrawer() {
 }
 
 /* -------------------------------- settings apply -------------------------------- */
-function inkFor(hex) { const n = parseInt(hex.slice(1), 16); const l = (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255; return l > 0.45 ? '#1E1C1F' : '#FFFFFF'; }
 async function applySettings() {
   const s = S.settings; const root = document.documentElement;
-  const dark = s.theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : s.theme === 'dark';
+  const colors = themeColors(s);
   root.dataset.motion = s.motion === false ? 'off' : 'on';
-  const look = `${dark}${s.accent}`;
-  const paint = () => { root.dataset.theme = dark ? 'dark' : 'light'; root.style.setProperty('--accent', s.accent); root.style.setProperty('--accent-ink', inkFor(s.accent)); };
+  const look = colors.join(); const paint = () => paintTheme(colors);
   if (applySettings.look && applySettings.look !== look) await reveal(paint); else paint();
-  applySettings.look = look;
+  applySettings.look = look; if (JSON.stringify(s.gameColors) !== JSON.stringify(colors)) api('settings:set', { windowBg: colors[1], gameColors: colors }).catch(() => {});
   setLang(s.language);
-  for (const im of $$('.brand-logo, .splash-logo')) { im.src = logoSrc(s.logo); im.classList.toggle('smooth', s.logo === 'explorer'); }
+  for (const im of $$('.brand-logo, .splash-logo')) { im.src = logoSrc(s.logo); im.classList.toggle('smooth', !!smooth(s.logo)); }
   const app = $('#app');
   if (s.background) { const url = await api('settings:background'); if (url) { app.style.setProperty('--bg-url', `url("${url}")`); app.classList.add('has-bg'); } } else { app.classList.remove('has-bg'); }
 }
@@ -162,6 +158,7 @@ function wireGlobal() {
   document.addEventListener('keydown', (e) => {
     const mod = e.ctrlKey || e.metaKey; const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
     if (e.key === 'Escape' && drawerKind) closeDrawer();
+    if (!mod && !e.altKey && !typing && S.view.name === 'home' && !$('#modal-layer').firstElementChild) hotbarKey(e);
     if (e.altKey && e.key === 'ArrowLeft') navHistory(-1); if (e.altKey && e.key === 'ArrowRight') navHistory(1);
     if (!mod) return;
     const map = { 1: 'home', 2: 'browse', 3: 'library', 4: 'friends', 5: 'servers', 6: 'performance', ',': 'settings' };
