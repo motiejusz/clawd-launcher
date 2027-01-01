@@ -14,13 +14,11 @@ Requires Node 22+. Data lives in `%APPDATA%/ClawdLauncher` (Windows), or the mat
 ## Releasing an update
 One-time setup: put this folder in a **public** GitHub repository (VS Code: Source Control, Publish to GitHub, public).
 
-Every update after that:
-1. Commit and push your changes.
-2. On GitHub: **Actions > Release an update > Run workflow**. The version can stay empty; it picks the next one.
+Every update after that: raise `version` in `package.json`, commit and push to `main`. Or on GitHub: **Actions > Release an update > Run workflow**; the version can stay empty there.
 
 The workflow runs the tests, builds the Windows installer and publishes it as a release. Installed copies look every 20 minutes, and when the window gets focus, and show **New Version Available** next to Play. One press downloads, verifies, installs and restarts.
 
-Share this link; it always gives the newest installer: `https://github.com/<you>/<repo>/releases/latest/download/Clawd-Launcher-Setup.exe`. Only installers built by the workflow know where updates come from.
+Share this link; it always gives the newest installer: `https://github.com/motiejusz/clawd-launcher/releases/latest/download/Clawd-Launcher-Setup.exe`. Only installers built by the workflow know where updates come from.
 
 To build by hand: `npm run dist:win`, `dist:mac` or `dist:linux`. Those builds do not update themselves.
 

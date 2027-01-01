@@ -1,6 +1,10 @@
-# Actions > Release an update > Run workflow. Everybody who has Clawd then sees "New Version Available" next to Play.
+# Raise "version" in package.json and push to main, or use Actions > Release an update > Run workflow.
+# Everybody who has Clawd then sees "New Version Available" next to Play.
 name: Release an update
 on:
+  push:
+    branches: [main]
+    paths: [package.json]
   workflow_dispatch:
     inputs:
       version:
@@ -13,7 +17,27 @@ permissions:
   contents: write
 concurrency: release
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          ONLY_IF_RAISED: ${{ github.event_name == 'push' && '1' || '' }}
+        run: |
+          LATEST=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName')
+          V=$(LATEST="$LATEST" node scripts/next-version.js)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if [ -n "$V" ]; then echo "Releasing $V"; else echo "Nothing to release: the version in package.json was not raised"; fi | tee -a "$GITHUB_STEP_SUMMARY"
   test:
+    needs: plan
+    if: needs.plan.outputs.version != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,25 +48,20 @@ jobs:
       - run: npm ci
       - run: npm run check
   release:
-    needs: test
+    needs: [plan, test]
     runs-on: windows-latest
     defaults:
       run: { shell: bash }
     env:
       GH_TOKEN: ${{ github.token }}
-      VERSION: ${{ inputs.version }}
+      V: ${{ needs.plan.outputs.version }}
       NOTES: ${{ inputs.notes }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
-      - name: Choose the version
-        run: |
-          LATEST=$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName')
-          V=$(LATEST="$LATEST" node scripts/next-version.js)
-          npm version "$V" --no-git-tag-version --allow-same-version
-          echo "V=$V" >> "$GITHUB_ENV"
+      - run: npm version "$V" --no-git-tag-version --allow-same-version
       - name: Build the installer
         run: npx electron-builder --win --x64 --publish never -c.publish.provider=github -c.publish.owner="$GITHUB_REPOSITORY_OWNER" -c.publish.repo="${GITHUB_REPOSITORY#*/}"
       - name: Publish
