@@ -1,7 +1,7 @@
 {
   "name": "clawd-launcher",
   "productName": "Clawd Launcher",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Clawd Launcher - More frames. Less friction.",
   "main": "src/main/main.js",
   "author": "Clawd",
